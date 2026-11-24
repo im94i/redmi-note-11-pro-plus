@@ -1,0 +1,21 @@
+; pissarro-extra.strict.cil: pissarro-extra.cil minus 5 rules that violate AOSP neverallow (strict build = 131, same as base).
+; Removed: init proc/sysfs dir add_name; vendor_init sysfs_net dir add_name; hypsys_ssi_default default_android_service find; vendor_init system_mtk_persist_mdlog_prop set.
+; Fix those via vendor *_contexts relabels instead (see vendor-patch/).
+; pissarro-extra.cil - extra rules for denials seen in QEMU boot (permissive) that look real.
+; Deliberately narrow. Property access (default_prop, vts_status_prop, vendor_default_prop,
+; ro.whitepoint_calibration_enable, persist.vendor.mdlog.need_dump) is NOT widened here:
+; fix it with proper entries in vendor property_contexts instead.
+
+; init: vm tuning, MTK bootprof, sysfs/proc entries
+(allow init proc_swappiness (file (open write getattr)))
+(allow init proc (file (create)))
+(allow init self (capability (sys_nice)))
+(allow init tmpfs (dir (relabelto)))
+
+; vendor_init: MTK network sysfs nodes
+(allow vendor_init sysfs_net (file (create)))
+
+; hypsys service lookup
+
+; follow-ups found after the first extra round
+(allow init sysfs (file (create)))
