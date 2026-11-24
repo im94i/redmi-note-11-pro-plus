@@ -1,0 +1,10 @@
+ro.whitepoint_calibration_enable -> None
+ro.displayfeature.histogram.enable -> None
+persist.displayfeature.dc_backlight.enable -> None
+ro.lmk.extra_medium -> None
+ro.lmk.extra_critical -> None
+ro.telephony.sim.count -> None
+ro.mtk_key_manager_support -> None
+ro.mtk_cam_dualzoom_support -> None
+ro.mtk_cam_stereo_camera_support -> None
+ro.rom.zone -> None
