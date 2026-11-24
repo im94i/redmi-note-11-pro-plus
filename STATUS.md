@@ -13,6 +13,10 @@ Last updated: 2026-11-25. ROM is NOT flashable yet. No write has been made to th
 - keymaster/KeyMint/TEE: cannot be tested without the device.
 - QEMU artifacts (not real bugs): /data missing (vdc checkpoint), tmpfs /dev, rootfs mkdir /cust, sysfs hystart node.
 
+## Findings on remaining log noise
+- IMiSysImpl (AIDL, vendor.xiaomi.hardware.misys.common): stock vendor only has misys HIDL 1.0-4.0 services. hypsys_ssi kept running after the failed lookup and registered IHypSsi/IHypSsiIntl, so the dependency looks optional (not proven on device).
+- Donor product partition is missing from the lab (only the stock Android 13 pissarro-product.img exists). QEMU shows /product absent and group product_hyperengine undecodable. The real ROM needs the donor product.img; apps, overlays and settings cannot be judged without it.
+
 ## Phone bring-up (blocked)
 - LK crashes on boot images without AVB even when unlocked. Hypothesis (unconfirmed): flash vbmeta with verification disabled.
 - No verified backup of slot A: fastboot fetch unsupported, no root. Phone runs V816.0.18.0.TKTMIXM; neither the lab images nor OS1.0.17.0 fastboot images match its vbmeta digest.
