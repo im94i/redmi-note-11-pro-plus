@@ -1,0 +1,34 @@
+name: build-sepolicy
+on:
+  push:
+    paths: ['selinux/**', '.github/workflows/build-policy.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install secilc
+        run: sudo apt-get update && sudo apt-get install -y secilc
+      - name: Build policy (neverallow check disabled, test only)
+        working-directory: selinux
+        run: |
+          secilc --version
+          grep -v functionfs_seclabel plat_sepolicy.cil > /tmp/plat.nocap.cil
+          FILES="/tmp/plat.nocap.cil plat-mapping.cil plat-compat.cil ext-system_ext_sepolicy.cil ext-31.0.cil plat-pub-mdnsd-probe.cil vendor-process-probe.cil"
+          secilc -m -M true -G -N -c 33 -o "$GITHUB_WORKSPACE/sepolicy" -f /dev/null $FILES
+          ls -l "$GITHUB_WORKSPACE/sepolicy"
+      - name: Count neverallow violations (strict build)
+        working-directory: selinux
+        continue-on-error: true
+        run: |
+          FILES="/tmp/plat.nocap.cil plat-mapping.cil plat-compat.cil ext-system_ext_sepolicy.cil ext-31.0.cil plat-pub-mdnsd-probe.cil vendor-process-probe.cil"
+          secilc -m -M true -G -c 33 -o /tmp/strict -f /dev/null $FILES > "$GITHUB_WORKSPACE/strict.log" 2>&1 || true
+          N=$(grep -ci 'neverallow check failed' "$GITHUB_WORKSPACE/strict.log" || true)
+          echo "neverallow violations: $N" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sepolicy-test
+          path: |
+            sepolicy
+            strict.log
