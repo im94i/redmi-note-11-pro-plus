@@ -1,6 +1,6 @@
 --- vendor_property_contexts.orig
 +++ vendor_property_contexts.patched
-@@ -947,3 +947,10 @@
+@@ -947,3 +947,14 @@
  ro.vendor.oem.imei             u:object_r:vendor_deviceid_prop:s0
  persist.vendor.radio.meid      u:object_r:vendor_deviceid_prop:s0
  ro.vendor.oem.meid             u:object_r:vendor_deviceid_prop:s0
@@ -11,3 +11,7 @@
 +ro.mtk_key_manager_support                u:object_r:vendor_mtk_default_prop:s0
 +ro.mtk_cam_dualzoom_support               u:object_r:vendor_mtk_default_prop:s0
 +ro.mtk_cam_stereo_camera_support          u:object_r:vendor_mtk_default_prop:s0
++ro.lmk.extra_medium                        u:object_r:exported_default_prop:s0
++ro.lmk.extra_critical                      u:object_r:exported_default_prop:s0
++ro.telephony.sim.count                     u:object_r:exported_default_prop:s0
++ro.rom.zone                                u:object_r:exported_default_prop:s0
