@@ -16,7 +16,7 @@ LD_LIBRARY_PATH="$LLVM/lib/x86_64-linux-gnu:$LLVM/lib/llvm-21/lib" "$LLVM/bin/cl
   for p in /system /system/bin /system/bin/bootstrap /system/lib64 /system/lib64/bootstrap /cil; do printf 'dir %s 0755 0 0\n' "$p"; done
   printf 'file /system/bin/bootstrap/linker64 %s/linker64 0755 0 0\nfile /system/bin/secilc %s/tornado-secilc 0755 0 0\n' "$T" "$D"
   for f in libc.so libm.so libdl.so; do printf 'file /system/lib64/bootstrap/%s %s/%s 0644 0 0\n' "$f" "$T" "$f"; done
-  for f in plat_sepolicy.cil plat-mapping.cil plat-compat.cil ext-system_ext_sepolicy.cil ext-31.0.cil plat-pub-mdnsd-probe.cil vendor-process-probe.cil; do
+  for f in plat_sepolicy.cil plat-mapping.cil plat-compat.cil ext-system_ext_sepolicy.cil ext-31.0.cil plat-pub-mdnsd-probe.cil vendor-process-probe.cil pissarro-extra.cil; do
     printf 'file /cil/%s %s/%s 0644 0 0\n' "$f" "$D" "$f"
   done
 } > $T/list

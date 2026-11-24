@@ -27,7 +27,7 @@ void _start(void)
 {
   const char *args[] = {"/system/bin/secilc", "-m", "-M", "true", "-G", "-N", "-c", "33", "-o", "/policy.out", "-f", "/contexts.out",
     "/cil/plat_sepolicy.cil", "/cil/plat-mapping.cil", "/cil/plat-compat.cil", "/cil/ext-system_ext_sepolicy.cil",
-    "/cil/ext-31.0.cil", "/cil/plat-pub-mdnsd-probe.cil", "/cil/vendor-process-probe.cil", 0};
+    "/cil/ext-31.0.cil", "/cil/plat-pub-mdnsd-probe.cil", "/cil/vendor-process-probe.cil", "/cil/pissarro-extra.cil", 0};
   const char *env[] = {"LD_LIBRARY_PATH=/system/lib64/bootstrap", 0};
   sc(40, (u64)"proc", (u64)"/proc", (u64)"proc", 0, 0);
   long pid = sc(220, 17, 0, 0, 0, 0);
