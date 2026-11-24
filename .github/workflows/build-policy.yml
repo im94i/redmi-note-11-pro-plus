@@ -13,7 +13,7 @@ jobs:
       - name: Build policy (neverallow check disabled, test only)
         working-directory: selinux
         run: |
-          secilc --version
+          dpkg -s secilc | grep '^Version'
           grep -v functionfs_seclabel plat_sepolicy.cil > /tmp/plat.nocap.cil
           FILES="/tmp/plat.nocap.cil plat-mapping.cil plat-compat.cil ext-system_ext_sepolicy.cil ext-31.0.cil plat-pub-mdnsd-probe.cil vendor-process-probe.cil pissarro-extra.cil"
           secilc -m -M true -G -N -c 33 -o "$GITHUB_WORKSPACE/sepolicy" -f /dev/null $FILES
