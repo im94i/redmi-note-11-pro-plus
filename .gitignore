@@ -1,0 +1,10 @@
+*.img
+*.tar.zst
+*.tar.gz
+*.gz
+*.zst
+*.log
+Image
+qemu-root/
+work/
+sepolicy
