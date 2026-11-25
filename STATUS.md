@@ -45,3 +45,11 @@ Last updated: 2026-11-25. ROM is NOT flashable yet. One vbmeta_a write was made 
 - Flashed the same vbmeta + 6.6.89 usb-storage by-name boot: Redmi logo then reboot loop, no USB enumeration, no ADB. So LK hands over to the kernel; the kernel (or its ramdisk/dtb) dies early. No pstore/last_kmsg available (no root).
 - Restore of boot_a + vbmeta_a (official images, work/phone-restore5.sh) verified: orange, enforcing, digest 64333622...
 - Next: bisect with stock dtb+ramdisk 6.6.89 image, then early-console options.
+
+## Kernel bring-up findings (2026-11-25, evening)
+- Stock kernel is 4.14.186 (MediaTek vendor tree, CONFIG_MACH_MT6877, 223 CONFIG_MTK*), not GKI. Our 6.6.89 GKI has 14 CONFIG_MTK*, no COMMON_CLK_MT6877/PINCTRL_MT6877, no SERIAL_8250_MT6577. Stock DTB is written for the vendor 4.14 bindings.
+- Three kernel boot tests (6.6.89 with our ramdisk/dtb, with stock dtb+ramdisk, with ramoops cmdline) all show Redmi logo then reboot loop. After each, stock Android records an AEE entry /data/vendor/aee_exp/db.fatal.NN.HWT (HWT = hardware watchdog timeout). Reboot reason: the AP watchdog expired, i.e. the kernel hung or never kicked the WDT. No kernel log recovered.
+- /data/vendor/aee_exp is world-readable via `adb exec-out cat` (not `adb pull`); the .dbg files are obfuscated/high entropy and need MTK's AEE decoder.
+- Stock cmdline reserves ramoops at 0x48090000 size 0xe0000 (console 0x40000); AEE copies it as SYS_PSTORE_RAW inside the .dbg. Stock DTB UART0 is serial@11002000 (earlycon needs a serial cable to be useful).
+- Phone restored to stock after each test (work/phone-restore5.sh): orange, enforcing, digest 64333622...
+- Open: decode the .dbg (SYS_PSTORE_RAW) to read the 6.6 kernel's ramoops console; check whether mainline mtk_wdt binds the vendor DTB's toprgu node (likely not: WDT never kicked => HWT even if the kernel runs).
