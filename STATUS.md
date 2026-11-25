@@ -53,3 +53,10 @@ Last updated: 2026-11-25. ROM is NOT flashable yet. One vbmeta_a write was made 
 - Stock cmdline reserves ramoops at 0x48090000 size 0xe0000 (console 0x40000); AEE copies it as SYS_PSTORE_RAW inside the .dbg. Stock DTB UART0 is serial@11002000 (earlycon needs a serial cable to be useful).
 - Phone restored to stock after each test (work/phone-restore5.sh): orange, enforcing, digest 64333622...
 - Open: decode the .dbg (SYS_PSTORE_RAW) to read the 6.6 kernel's ramoops console; check whether mainline mtk_wdt binds the vendor DTB's toprgu node (likely not: WDT never kicked => HWT even if the kernel runs).
+
+## Kernel strategy analysis (2026-11-25, evening)
+- AOSP compatibility matrix: Android 17 supports GKI 5.10 (only before QPR1), 5.15, 6.1, 6.6, 6.12, 6.18. 4.14 is not listed anywhere.
+- Phone vendor manifest: target-level 5 (Android 11 FCM). Donor HyperOS 4 system ships framework matrices only for levels 7, 8, 202404, 202504, 202604 (no 5/6). Level 7 matrix asks kernel 5.10.107+/5.15.41+.
+- Config gap of stock 4.14.186 vs unconditional level-7 (5.10) requirements: 267 required, 20 mismatches, of which about 9 are only 'want n / absent' or compiler flags. Real gaps: NET_ACT_BPF, NET_ACT_POLICE, NET_CLS_MATCHALL, NET_SCH_TBF, RD_LZ4, SONY_FF, HID_PLAYSTATION, PLAYSTATION_FF, TRACE_GPU_MEM, STACKPROTECTOR(_STRONG). Script: scripts/kcfg-gap.py.
+- Caveat: config check only; says nothing about BPF program loading, cgroup/memory behaviour or HAL compat. VINTF mismatch is normally an OTA/VTS issue, not a boot blocker (not verified on this device).
+- Two real paths: (A) keep stock 4.14 vendor kernel, rebuild with the ~10 missing configs, boot Android 17 userspace against it (unsupported, needs test); (B) port 6.6 GKI with MT6877 platform drivers (large).
