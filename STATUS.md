@@ -17,6 +17,12 @@ Last updated: 2026-11-25. ROM is NOT flashable yet. No write has been made to th
 - IMiSysImpl (AIDL, vendor.xiaomi.hardware.misys.common): stock vendor only has misys HIDL 1.0-4.0 services. hypsys_ssi kept running after the failed lookup and registered IHypSsi/IHypSsiIntl, so the dependency looks optional (not proven on device).
 - Donor product partition is missing from the lab (only the stock Android 13 pissarro-product.img exists). QEMU shows /product absent and group product_hyperengine undecodable. The real ROM needs the donor product.img; apps, overlays and settings cannot be judged without it.
 
+## QEMU boot limits (investigated 2026-11-25)
+- Donor product + mi_ext (extracted from the official OS4.0.6.0 OTA with scripts/extract-donor-product.py) mount fine; product/mi_ext init rc files parse; no new avc denials.
+- mi_ext must be mounted at /mnt/vendor/mi_ext (donor init looks there).
+- With a blank ext4 /data the boot still stalls at "vdc checkpoint prepareCheckpoint": vold waits for IBootControl, and vendor.boot-hal-1-2 exits with status 1 in a loop. Faking /misc (8MB disk + /dev/block/by-name/misc) did not fix it; the HAL also uses UFS (/dev/ufs-bsg0), which QEMU lacks. Real reason not visible (no logd).
+- keymaster@4.0 is also missing in QEMU (TEE). zygote/system_server are therefore NOT reached in QEMU; apps, settings and freeform windows remain untested.
+
 ## Phone bring-up (blocked)
 - LK crashes on boot images without AVB even when unlocked. Hypothesis (unconfirmed): flash vbmeta with verification disabled.
 - No verified backup of slot A: fastboot fetch unsupported, no root. Phone runs V816.0.18.0.TKTMIXM; neither the lab images nor OS1.0.17.0 fastboot images match its vbmeta digest.
