@@ -36,3 +36,12 @@ Last updated: 2026-11-25. ROM is NOT flashable yet. One vbmeta_a write was made 
 - Experiment: vbmeta_a flashed with --disable-verity --disable-verification (stock boot untouched) -> reboot loop, ro.boot.bootreason=lk_crash. Restoring the official vbmeta_a (no flags) recovered the phone (orange, enforcing, same digest).
 - Conclusion: disabling verification does not avoid the LK crash, it triggers it. Earlier results agree: AVB-less/modified boot images -> lk_crash, and `fastboot boot` of the stock boot fails. LK appears to crash on any non-clean AVB path.
 - Untested: vbmeta chain re-signed with a test key; BROM-level route (mtkclient). Each phone experiment needs explicit approval.
+
+## AVB / LK results (2026-11-25, later)
+- `--disable-verity` alone boots fine (veritymode=disabled). `--disable-verification` is what triggers the LK crash.
+- Stock chain key sha1 b2a02f1e... is Xiaomi's (not the AOSP test key), so we cannot re-sign with it.
+- Offline-built chain (scripts/build-resigned.py): stock vbmeta with the vbmeta signing key + boot chain key swapped for our own RSA2048 key; vbmeta_system/vendor keep the Xiaomi key. avbtool verifies it.
+- Flashed on slot A (resigned vbmeta + stock boot payload re-footered with our key): boots normally, orange, enforcing. LK accepts a chain signed with our key.
+- Flashed the same vbmeta + 6.6.89 usb-storage by-name boot: Redmi logo then reboot loop, no USB enumeration, no ADB. So LK hands over to the kernel; the kernel (or its ramdisk/dtb) dies early. No pstore/last_kmsg available (no root).
+- Restore of boot_a + vbmeta_a (official images, work/phone-restore5.sh) verified: orange, enforcing, digest 64333622...
+- Next: bisect with stock dtb+ramdisk 6.6.89 image, then early-console options.
