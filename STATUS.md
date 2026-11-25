@@ -1,6 +1,6 @@
 # Redmi Note 11 Pro+ (pissarro) - HyperOS 4 port: status
 
-Last updated: 2026-11-25. ROM is NOT flashable yet. No write has been made to the phone.
+Last updated: 2026-11-25. ROM is NOT flashable yet. One vbmeta_a write was made (disable-flags experiment) and fully restored; see Phone bring-up.
 
 ## Done (all tested only in QEMU, not on the device)
 - SELinux policy builds with Android secilc; kernel loads it; boot reaches Android init second stage.
@@ -30,3 +30,9 @@ Last updated: 2026-11-25. ROM is NOT flashable yet. No write has been made to th
 
 ## Rebuild
 - scripts/build-secilc-qemu.sh, scripts/build-stage-init.sh, scripts/run-strict.sh, scripts/run-vp.sh (paths assume ~/pissarro-port-lab on MONSTER).
+
+## Phone bring-up findings (2026-11-25)
+- Phone runs OS1.0.18.0.TKTMIXM (internal V816.0.18.0). ro.boot.vbmeta.digest = sha256(vbmeta + boot footer vbmeta + vbmeta_system + vbmeta_vendor) of the official images (total 9856 bytes = ro.boot.vbmeta.size). The official images are a verified restore source for slot A. Never touch slot B.
+- Experiment: vbmeta_a flashed with --disable-verity --disable-verification (stock boot untouched) -> reboot loop, ro.boot.bootreason=lk_crash. Restoring the official vbmeta_a (no flags) recovered the phone (orange, enforcing, same digest).
+- Conclusion: disabling verification does not avoid the LK crash, it triggers it. Earlier results agree: AVB-less/modified boot images -> lk_crash, and `fastboot boot` of the stock boot fails. LK appears to crash on any non-clean AVB path.
+- Untested: vbmeta chain re-signed with a test key; BROM-level route (mtkclient). Each phone experiment needs explicit approval.
