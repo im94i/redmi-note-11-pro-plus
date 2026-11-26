@@ -73,3 +73,14 @@ Last updated: 2026-11-26. ROM is NOT flashable yet. One vbmeta_a write was made 
 - checkvintf (static): FAIL. No framework matrix for target level 5 (donor ships 7, 8, 202404, 202504, 202604) and the device matrix wants VNDK 31, which Android 17 does not ship. Expected not to block boot (OTA/VTS check), not proven. hwservicemanager still exists in the donor system, so vendor HIDL HALs can run in principle.
 - Still untested: keymaster/TEE with the real device, vbmeta_system re-sign for the donor images, recovery fastbootd support, apps/settings.
 - scripts: payload-dpm.py reads the super group/partition sizes from a payload header.
+
+## ROM flash attempts and diagnostics (2026-11-26)
+Donor HyperOS 4 (Android 17) system/system_ext/product/mi_ext flashed to slot A four times with the Hydrogen 4.14.357 kernel and our own-key AVB chain; none boots. Each time stock A13 was restored (digest 64333622...).
+1. Normal ramdisk: back to bootloader fastboot after ~20 s, no AEE/HWT entry.
+2. `init_fatal_reboot_target=recovery`: reboot loop, no USB device ever appears.
+3. Recovery-root ramdisk (`ro.debuggable=1`, adb root) + same cmdline: same loop, no USB at all (watched ~60 s).
+4. As 3 but vbmeta flags=3 (verity/verification disabled): same loop, no USB for >2.5 min. AVB is therefore NOT the cause.
+- The recovery-root image works on the stock system: `adb reboot recovery` gives uid=0, `/proc/last_kmsg` and dmesg readable, `/sys/fs/pstore` empty (no crash).
+- With the ROM the phone resets before any USB gadget comes up, so no log is obtainable this way.
+- Restore note: with a flags=3 vbmeta in vbmeta_a, fastbootd does not come up; from bootloader first flash `work/rom-vb/vbmeta-rom.img` to vbmeta_a, then run `work/phone-rom-restore.sh` (wrapper: `work/restore-bl.sh`).
+- Next ideas: read last_kmsg by entering recovery manually after a failed ROM boot; raw ramoops; try ROM system with the stock ramdisk; QEMU boot of the system images.
