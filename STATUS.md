@@ -84,3 +84,12 @@ Donor HyperOS 4 (Android 17) system/system_ext/product/mi_ext flashed to slot A 
 - With the ROM the phone resets before any USB gadget comes up, so no log is obtainable this way.
 - Restore note: with a flags=3 vbmeta in vbmeta_a, fastbootd does not come up; from bootloader first flash `work/rom-vb/vbmeta-rom.img` to vbmeta_a, then run `work/phone-rom-restore.sh` (wrapper: `work/restore-bl.sh`).
 - Next ideas: read last_kmsg by entering recovery manually after a failed ROM boot; raw ramoops; try ROM system with the stock ramdisk; QEMU boot of the system images.
+
+## Android 17 userspace reaches system_server (2026-11-26, evening)
+Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_server starts; the Watchdog then kills it every ~2 min ("Blocked in handler on main thread for 68s"), so the phone stays on the boot animation.
+- Composer bridge (`bridge/src/hwc3bridge.cpp`): AIDL composer3 service that calls the vendor HWC2 (hwcomposer.mt6877.so). It replaces `/vendor/bin/hw/android.hardware.graphics.composer@2.3-service` (same label and rc) plus a VINTF fragment. The first crash was a vtable slot mismatch: the generated AIDL objects and the bridge must be built with the same include set (HAS_BINDER_SHELL_COMMAND comes from include_platform).
+- SurfaceFlinger abort "No matching frame rate modes ..." came from the vendor HWC rejecting display attribute 7 (CONFIG_GROUP) with BAD_CONFIG; the bridge now answers 0 for it without calling the vendor.
+- netd abort loop: kernel is 4.14.357-Hydrogen, no BTF and no cgroup getsockopt hook, so `getsockoptTest()` in libnetd_updatable aborts. `/vendor/bin/netd_nobpf` is a copy of netd with the `bl libnetd_updatable_init` at vaddr 0x67eb8 replaced by `mov w0, wzr`; a vendor rc (`on init: mount none /vendor/bin/netd_nobpf /system/bin/netd bind`) puts it over the system path. `override` of the netd service in a vendor rc was not honoured by init. system EROFS is compressed, so a byte patch in place is not possible.
+- Logging: ram-console only keeps the last ~256 KB; a timed panic in the kernel cmdline preserves it. In Android the debug logcat service must not use toolbox commands (grep/tail cannot read init's pipes under SELinux); use shell builtins. Once the ROM boots, `adb logcat -b all -d` works as the shell user (adb state `device`).
+- `adb reboot` from recovery sets recovery again; zero misc first to boot Android.
+- Open: system_server main thread blocked; audio AIDL HALs and camera provider still missing.
