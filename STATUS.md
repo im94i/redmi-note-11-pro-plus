@@ -1,6 +1,6 @@
 # Redmi Note 11 Pro+ (pissarro) - HyperOS 4 port: status
 
-Last updated: 2026-11-25. ROM is NOT flashable yet. One vbmeta_a write was made (disable-flags experiment) and fully restored; see Phone bring-up.
+Last updated: 2026-11-26. ROM is NOT flashable yet. One vbmeta_a write was made (disable-flags experiment) and fully restored; see Phone bring-up.
 
 ## Done (all tested only in QEMU, not on the device)
 - SELinux policy builds with Android secilc; kernel loads it; boot reaches Android init second stage.
@@ -60,3 +60,16 @@ Last updated: 2026-11-25. ROM is NOT flashable yet. One vbmeta_a write was made 
 - Config gap of stock 4.14.186 vs unconditional level-7 (5.10) requirements: 267 required, 20 mismatches, of which about 9 are only 'want n / absent' or compiler flags. Real gaps: NET_ACT_BPF, NET_ACT_POLICE, NET_CLS_MATCHALL, NET_SCH_TBF, RD_LZ4, SONY_FF, HID_PLAYSTATION, PLAYSTATION_FF, TRACE_GPU_MEM, STACKPROTECTOR(_STRONG). Script: scripts/kcfg-gap.py.
 - Caveat: config check only; says nothing about BPF program loading, cgroup/memory behaviour or HAL compat. VINTF mismatch is normally an OTA/VTS issue, not a boot blocker (not verified on this device).
 - Two real paths: (A) keep stock 4.14 vendor kernel, rebuild with the ~10 missing configs, boot Android 17 userspace against it (unsupported, needs test); (B) port 6.6 GKI with MT6877 platform drivers (large).
+
+## 4.14 kernel bring-up (2026-11-26)
+- Own-key AVB chain + our own built 4.14 kernels: Xiaomi OSS 4.14.186 built on MONSTER (clang 14.0.6, GNU binutils, no LTO/CFI) with stock .config differs by only 20 options, but HANGS at the Redmi logo (no HWT reboot, no ADB). Cause unknown (compiler 14 vs stock clang 11.0.1/LLD is the main suspect).
+- Hydrogen 4.14.357 (android16-qpr2 community tree) built with the phone's /proc/config.gz as base BOOTS the stock HyperOS userspace: `4.14.357-Hydrogen`, boot_completed after ~50 s, orange, enforcing. Second build with USERFAULTFD, NET_ACT_BPF, NET_ACT_POLICE, NET_CLS_MATCHALL, NET_SCH_TBF, IP_NF_MATCH_RPFILTER, RD_LZ4, BUG_ON_DATA_CORRUPTION also boots (/proc/sys/vm/unprivileged_userfaultfd present). Hardware functions (wifi, modem, charging) were not tested yet.
+- Hydrogen build recipe: copy phone stock.config to out/.config, olddefconfig, then disable: LTO/CFI/THINLTO, PANIC_ON_OOPS, MTK_SCHED_TRACERS (cgroup->id missing), MTK_TASK_TURBO (same), FAULT_INJECTION (clang14 error in lib/fault-inject.c), MTK_COMBO_GPS (undefined conninfra symbols), MTK_PERF_TRACKER, MTK_RESYM (undefined tracepoints); set CONFIG_MTK_SOC="mt6877". Source patch: kernel/cgroup/cpuset.c parameter cgroup_id renamed gid (it shadowed the cgroup_id() function). Same make flags as build-cmd.txt (clang14 + GNU ld + Node openssl headers). Boot image packed by pack-hyd.sh (stock ramdisk and dtb, our-key AVB footer).
+- Phone flow: phone-step11.sh / phone-step12.sh write boot_a + resigned vbmeta_a; restore with phone-restore5.sh. Slot B never touched.
+
+## ROM prep findings (2026-11-26)
+- super layout from the stock OTA payload manifest: one group `main` of 9,122,611,200 bytes with system, system_ext, product, vendor, mi_ext (stock sum 8.68 GB; no odm/dlkm). Donor group has odm, odm_dlkm, system_dlkm, vendor_dlkm, mi_product too (9.65 GB).
+- Donor system+system_ext+product+mi_ext plus stock vendor = 8.60 GB, so it fits, but mi_ext (1.13 GB vs 0.28 MB) and system_ext (1.04 GB vs 0.74 GB) are bigger than stock partitions: logical partitions must be resized. Plan: fastbootd delete/create/flash of the _a logical partitions only; no full super image (that would rewrite slot B metadata).
+- checkvintf (static): FAIL. No framework matrix for target level 5 (donor ships 7, 8, 202404, 202504, 202604) and the device matrix wants VNDK 31, which Android 17 does not ship. Expected not to block boot (OTA/VTS check), not proven. hwservicemanager still exists in the donor system, so vendor HIDL HALs can run in principle.
+- Still untested: keymaster/TEE with the real device, vbmeta_system re-sign for the donor images, recovery fastbootd support, apps/settings.
+- scripts: payload-dpm.py reads the super group/partition sizes from a payload header.
