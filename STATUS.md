@@ -93,3 +93,15 @@ Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_s
 - Logging: ram-console only keeps the last ~256 KB; a timed panic in the kernel cmdline preserves it. In Android the debug logcat service must not use toolbox commands (grep/tail cannot read init's pipes under SELinux); use shell builtins. Once the ROM boots, `adb logcat -b all -d` works as the shell user (adb state `device`).
 - `adb reboot` from recovery sets recovery again; zero misc first to boot Android.
 - Open: system_server main thread blocked; audio AIDL HALs and camera provider still missing.
+
+## Display pipeline fixed; next blocker is Codec2 (2026-11-26 late)
+- Root cause of the frozen boot animation: vendor `hwcomposer.mt6877.so` calls `AbortMessager::abort()` from
+  `HWCBuffer::setReleaseFenceFd` ("fdleak detect") when a layer's previous release fence is still stored. The bridge's
+  crash handler parked the binder thread, so SurfaceFlinger/system_server blocked and the Watchdog killed system_server.
+- Fix: patch 4 bytes in the vendor lib at file offset 0xb9da4 (`cbz w9,..` -> `b 0xb9e18`, bytes `1d 00 00 14`) so the
+  non-aborting path (warn + close old fd) is always taken. Applied through `mk-pc5.sh` (ovr/hwcomposer.mt6877.so).
+- Bridge now logs present/release fences, per-step markers and has a watchdog thread that backtraces a stuck executeCommands.
+- With the patch the HWC no longer aborts, frames flow, SystemUI/launcher start, sys.boot_completed=1 is reached.
+- New blocker: system_server and SystemUI segfault in `libcodec2_vndk.so` (`C2AllocatorIon::setUsageMapper`, null deref of
+  this+0x38) when the first MediaCodec is created (vorbis decoder, client com.bsp.logmanager). The crash loop makes init
+  reboot to recovery. Not yet root-caused (ion_open succeeded; no ion avc denials).
