@@ -105,3 +105,10 @@ Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_s
 - New blocker: system_server and SystemUI segfault in `libcodec2_vndk.so` (`C2AllocatorIon::setUsageMapper`, null deref of
   this+0x38) when the first MediaCodec is created (vorbis decoder, client com.bsp.logmanager). The crash loop makes init
   reboot to recovery. Not yet root-caused (ion_open succeeded; no ion avc denials).
+
+## SystemUI stable (2026-11-27)
+- Codec2 crash root cause: Android 17 libion.so is a stub, kernel 4.14 needs legacy ION -> libion_shim.so bind-mounted over /system/lib64/libion.so (vendor rc `on init`).
+- Vendor HWC abort (setReleaseFenceFd fdleak) fixed by 4-byte patch in hwcomposer.mt6877.so (0xb9da4: cbz -> b).
+- SystemUI crash (`DisplayFeatureManager.setScreenEffect` NPE): "displayfeature" service only starts when `screen_effect_supported` > 0 in /product/etc/device_features/<ro.product.device>.xml; device is pissarropro but only tornado.xml existed. Fix: minimal pissarropro.xml (+pissarro.xml) in /vendor/etc/dfeat, bind-mounted over /product/etc/device_features.
+- Result: displayfeature published, SystemUI pid stable, boot_completed=1.
+- Next: verify lock screen/setup wizard/touch visually, audio HAL, camera provider.
