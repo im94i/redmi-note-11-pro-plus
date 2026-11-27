@@ -149,3 +149,7 @@ Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_s
 
 ## libhwui media-card fix (root cause)
 SmoothCorner is created per-thread by a lambda (0xa63b50) registered only on RenderThread. Draw threads without it crashed (null this) and the old guard skipped drawing (transparent media card). New patch: stub in zero padding at 0xda8300 creates the thread-local SmoothCorner on demand, then continues drawSmoothCorner. Verified on device: no first-open crash, media card background draws. See tools/hwui-patch/patch.py.
+
+## Keyboard click sound (still broken) - attempts 2026-11-27
+Log: CCodecBufferChannel "start: cannot allocate memory at all" -> NO_MEMORY while preparing INPUT buffers of in-process c2.android.vorbis.decoder in system_server (SoundPool load fails). Note "required system resources: 6" is only a warning (6=BAD_STATE).
+Tried (none fixed it): (1) libion_shim with synthetic heap query; (2) removing c2.android.vorbis from vendor media_codecs_c2.xml; (3) patching A17 libdmabufheap (ION removed: OpenDmabufHeap->open /dev/ion, DmabufAlloc->legacy ION alloc/share; see tools/sound-fix-attempts). Direct ION alloc from shell works (heap mask 1 or 4 or 0x400, flags 0/1), no SELinux denials. Unknown which allocator/call actually fails; needs root/strace or deeper RE of libcodec2_vndk allocator selection (allocatorID 16).
