@@ -138,3 +138,11 @@ Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_s
 - السبب: SystemUI (system_app) كان يُرفض قراءة keyguard_config_prop و last_boot_reason_prop عند كل تشغيل للشاشة (8 رفضات).
 - الإصلاح: قاعدتا allow في pissarro-extra.cil ثم إعادة بناء السياسة في QEMU وفلاش vendor (Slot A). بعدها: صفر رفض، واختفى الوميض الأبيض (تأكيد المستخدم).
 - المتبقي من الرفض (غير مؤثر): qemu_hw_prop وقراءة مجلد system.
+
+## libhwui SmoothCorner crash FIXED (2026-11-27)
+- الانهيار: SystemUI RenderThread, SmoothCorner::drawSmoothCorner مع x0 فارغ (libhwui 4.0.6.0, الدالة عند 0x7eb2e0).
+- الترقيع: استبدال bti c عند 0x7eb2e0 بـ cbz x0 -> ret (0x7eb13c)، البايتات e0f2ffb4. ملاحظة: المعالج لا يفرض BTI.
+- الصورة system_a صارت erofs معاد بناؤها (fakeroot + mkfs.erofs -zlz4hc,12 بدون -C65536؛ big_pcluster يحتاج kernel 5.13 وكسر الإقلاع) + hashtree جديد + vbmeta_system معاد توقيعه بـ resign-key.pem.
+- صورة النظام الحالية = donor 4.0.6.0 + ترقيع libhwui + تعليق reboot_on_failure لـ netd1shot في netd.rc (لازم، وإلا إعادة تشغيل netd1shot-fail).
+- الأدوات في tools/hwui-patch (السكربتات تفترض مسارات pissarro-port-lab على MONSTER).
+- اختبار: أول فتح للوحة التحكم بعد الإقلاع بلا انهيار، الـ blur يعمل.

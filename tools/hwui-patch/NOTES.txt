@@ -1,0 +1,3 @@
+libhwui.so (donor 4.0.6.0, 17464456 bytes): crash at 0x7eb444 ldrb w8,[x22,#0x9d] in SmoothCorner::drawSmoothCorner (entry 0x7eb2e0, x0 null).
+Patch idea: replace bti c at 0x7eb2e0 with cbz x0,0x7eb13c (existing ret) = bytes a0ffffb4.
+Not applied: system is erofs (compressed) + dm-verity via donor vbmeta; no avbtool available offline.
