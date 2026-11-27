@@ -1,12 +1,13 @@
-import struct, sys
+# libhwui: SmoothCorner::drawSmoothCorner (0x7eb2e0): if this==null, create the thread-local SmoothCorner
+# (call lambda body 0xa63b50, read TLS via 0x56cbb0) instead of crashing. Stub lives in zero padding at 0xda8300.
+import struct, sys, os
 p = sys.argv[1]
-pc, tgt = 0x7eb2e0, 0x7eb13c
-f = open(p, 'r+b')
-f.seek(pc); old = f.read(4)
-f.seek(tgt); ret = f.read(4)
-assert old == bytes.fromhex('5f2403d5'), old.hex()
-assert ret == bytes.fromhex('c0035fd6'), ret.hex()
-w = 0xB4000000 | (((tgt - pc) // 4) & 0x7FFFF) << 5
-print("new insn", struct.pack("<I", w).hex())
-f.seek(pc); f.write(struct.pack('<I', w)); f.close()
+stub = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stub.bin'), 'rb').read()
+d = bytearray(open(p, 'rb').read())
+CAVE = 0xda8300
+assert d[0x7eb2e0:0x7eb2e8].hex() == '5f2403d5ef3bb66d', d[0x7eb2e0:0x7eb2e8].hex()
+assert d[CAVE:CAVE+len(stub)] == bytes(len(stub))
+d[CAVE:CAVE+len(stub)] = stub
+d[0x7eb2e4:0x7eb2e8] = struct.pack('<I', 0x14000000 | (((CAVE - 0x7eb2e4) >> 2) & 0x3ffffff))
+open(p, 'wb').write(d)
 print('patched', p)

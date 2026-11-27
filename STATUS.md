@@ -146,3 +146,6 @@ Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_s
 - صورة النظام الحالية = donor 4.0.6.0 + ترقيع libhwui + تعليق reboot_on_failure لـ netd1shot في netd.rc (لازم، وإلا إعادة تشغيل netd1shot-fail).
 - الأدوات في tools/hwui-patch (السكربتات تفترض مسارات pissarro-port-lab على MONSTER).
 - اختبار: أول فتح للوحة التحكم بعد الإقلاع بلا انهيار، الـ blur يعمل.
+
+## libhwui media-card fix (root cause)
+SmoothCorner is created per-thread by a lambda (0xa63b50) registered only on RenderThread. Draw threads without it crashed (null this) and the old guard skipped drawing (transparent media card). New patch: stub in zero padding at 0xda8300 creates the thread-local SmoothCorner on demand, then continues drawSmoothCorner. Verified on device: no first-open crash, media card background draws. See tools/hwui-patch/patch.py.
