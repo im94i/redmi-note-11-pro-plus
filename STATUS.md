@@ -128,3 +128,8 @@ Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_s
 - OTA 4.0.8.0 is for the donor device (tornado = Redmi 15C 5G): never install. Updater cannot be disabled via pm; turn off auto-download in Updater settings. 4.0.8.0 full ROM images extracted (donor-4080), but port system diverges from donor in ~1580 files so a diff-based re-port is not feasible; staying on 4.0.6.0.
 - Google "uncertified device": register the GSF ID (not Android ID) at google.com/android/uncertified; verified boot state is orange (strong integrity will not pass).
 - OPEN: control panel/notification shade screen recording from user (gray background, lag, once-per-boot SystemUI crash) - revisit; Settings layout like newer HyperOS (needs other ROM's Settings); screen-on white flash; (fast charge: confirmed working 2026-11-27); Uniperf service absent; BT MAC placeholder.
+
+## GSF ID / Play Protect (2026-11-27)
+- محاولات قراءة gservices.db عند الإقلاع عبر vendor rc (exec، service، copy داخل on property:sys.boot_completed) لم تُنفَّذ؛ لم تظهر حتى خواص الفحص. السبب غير معروف.
+- adb root مرفوض (user build). رسالة 'الجهاز غير معتمد' تبقى؛ الـ bootloader مفتوح ولا يُقفل أبدًا.
+- أُزيلت كل كتل gsf من zz_netd_override.rc وأُعيد الفلاش (Slot A) ونُظّف الهاتف.
