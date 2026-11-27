@@ -112,3 +112,9 @@ Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_s
 - SystemUI crash (`DisplayFeatureManager.setScreenEffect` NPE): "displayfeature" service only starts when `screen_effect_supported` > 0 in /product/etc/device_features/<ro.product.device>.xml; device is pissarropro but only tornado.xml existed. Fix: minimal pissarropro.xml (+pissarro.xml) in /vendor/etc/dfeat, bind-mounted over /product/etc/device_features.
 - Result: displayfeature published, SystemUI pid stable, boot_completed=1.
 - Next: verify lock screen/setup wizard/touch visually, audio HAL, camera provider.
+
+## Update 2026-11-27
+- Device name kept as `tornado` (ro.product.odm.device in /odm build props); fixes MiuiCamera "APK version error". Full tornado device_features installed.
+- SystemUI/libhwui blur: persist.sys.support_view_smoothcorner / support_window_smoothcorner = true (set from vendor rc on ro.persistent_properties.ready and boot_completed); blur works.
+- Vibration: vendor.xiaomi.hardware.vibratorfeature.service registers IVibrator/vibratorfeature only; a byte-patched copy (".default", "/vibratorfeature" -> "/default") is started as vendor.vibrator-default and declared as IVibrator/default. The MTK stub vibrator HAL is disabled and its vintf fragment emptied; the Xiaomi fragment lost override="true". Touch haptics also needed `settings put system haptic_feedback_enabled 1`.
+- Known open: occasional jank in blur transitions (GPU client composition, synthetic vsync), white flash / long black on screen on/off, Mi account card position in Settings, BT MAC placeholder, untested: SIM/calls, fingerprint/face, sensors, GPS, NFC, fast charge.
