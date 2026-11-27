@@ -153,3 +153,6 @@ SmoothCorner is created per-thread by a lambda (0xa63b50) registered only on Ren
 ## Keyboard click sound (still broken) - attempts 2026-11-27
 Log: CCodecBufferChannel "start: cannot allocate memory at all" -> NO_MEMORY while preparing INPUT buffers of in-process c2.android.vorbis.decoder in system_server (SoundPool load fails). Note "required system resources: 6" is only a warning (6=BAD_STATE).
 Tried (none fixed it): (1) libion_shim with synthetic heap query; (2) removing c2.android.vorbis from vendor media_codecs_c2.xml; (3) patching A17 libdmabufheap (ION removed: OpenDmabufHeap->open /dev/ion, DmabufAlloc->legacy ION alloc/share; see tools/sound-fix-attempts). Direct ION alloc from shell works (heap mask 1 or 4 or 0x400, flags 0/1), no SELinux denials. Unknown which allocator/call actually fails; needs root/strace or deeper RE of libcodec2_vndk allocator selection (allocatorID 16).
+
+## "Device not certified" / GSF ID (2026-11-27)
+Built a tiny APK (READ_GSERVICES) and used Device ID (tw.reh.deviceid): both get android_id = null / "Unknown" from content://com.google.android.gsf.gservices although permission is granted. GMS CheckinTask sends requests and receives responses, so the ID cannot be read without root. Registration at google.com/android/uncertified not possible; left as is (bootloader stays unlocked).
