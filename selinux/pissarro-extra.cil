@@ -21,3 +21,32 @@
 ; follow-ups found after the first extra round
 (allow init sysfs (file (create)))
 (allow vendor_init system_mtk_persist_mdlog_prop (property_service (set)))
+
+; DBG: make init permissive so a debug logcat service in the init domain can read logd and write the kernel log
+(typepermissive init)
+
+; AIDL vendor services (IVibrator/default, IMtkAudio, mbrain, uniperf, ...) have no mapping in the old policy -> default_android_service
+(allow hal_vibrator_default default_android_service (service_manager (add find)))
+(allow audioserver default_android_service (service_manager (find)))
+(allow system_server default_android_service (service_manager (find)))
+(allow surfaceflinger default_android_service (service_manager (find)))
+(allow cameraserver default_android_service (service_manager (find)))
+(allow vtservice default_android_service (service_manager (find)))
+(allow platform_app default_android_service (service_manager (find)))
+
+; MTK perf/power boost lookup by app domains (Uniperf/MtkPerf clients)
+(allow platform_app_36 hal_power_hwservice (hwservice_manager (find)))
+(allow priv_app_36 hal_power_hwservice (hwservice_manager (find)))
+(allow platform_app_36 default_android_service (service_manager (find)))
+(allow priv_app_36 default_android_service (service_manager (find)))
+(allow system_app hal_power_hwservice (hwservice_manager (find)))
+(allow system_app default_android_service (service_manager (find)))
+(allow audioserver hal_power_hwservice (hwservice_manager (find)))
+(allow hal_vibrator_default default_android_service (service_manager (add find)))
+
+; SystemUI (system_app) reads keyguard/boot props on every screen-on (observed avc denials)
+(allow system_app keyguard_config_prop (file (read getattr open map)))
+(allow system_app last_boot_reason_prop (file (read getattr open map)))
+
+; DBG: vendor_init commands (copy/exec/mount of patched libhwui) need permissive
+(typepermissive vendor_init)

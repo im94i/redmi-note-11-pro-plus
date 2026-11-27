@@ -133,3 +133,8 @@ Slot A only. Boot animation shows, SurfaceFlinger runs, netd is stable, system_s
 - محاولات قراءة gservices.db عند الإقلاع عبر vendor rc (exec، service، copy داخل on property:sys.boot_completed) لم تُنفَّذ؛ لم تظهر حتى خواص الفحص. السبب غير معروف.
 - adb root مرفوض (user build). رسالة 'الجهاز غير معتمد' تبقى؛ الـ bootloader مفتوح ولا يُقفل أبدًا.
 - أُزيلت كل كتل gsf من zz_netd_override.rc وأُعيد الفلاش (Slot A) ونُظّف الهاتف.
+
+## وميض الشاشة عند التشغيل (2026-11-27)
+- السبب: SystemUI (system_app) كان يُرفض قراءة keyguard_config_prop و last_boot_reason_prop عند كل تشغيل للشاشة (8 رفضات).
+- الإصلاح: قاعدتا allow في pissarro-extra.cil ثم إعادة بناء السياسة في QEMU وفلاش vendor (Slot A). بعدها: صفر رفض، واختفى الوميض الأبيض (تأكيد المستخدم).
+- المتبقي من الرفض (غير مؤثر): qemu_hw_prop وقراءة مجلد system.
